@@ -1,0 +1,50 @@
+{% extends 'dashboard/base.html' %}
+{% block page_title %}Patients{% endblock %}
+{% block topbar_actions %}
+<a href="/admin/core/patient/add/" class="btn btn-primary btn-sm">+ Add Patient</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <form method="GET" style="display:flex;gap:8px;flex:1">
+      <input class="form-control" name="q" value="{{ query }}" placeholder="Search patients by name..." style="max-width:300px">
+      <button class="btn btn-secondary btn-sm" type="submit">Search</button>
+      {% if query %}<a href="{% url 'patient_list' %}" class="btn btn-secondary btn-sm">Clear</a>{% endif %}
+    </form>
+    <span class="text-muted text-sm">{{ patients.count }} patient{{ patients.count|pluralize }}</span>
+  </div>
+  <div style="padding:0">
+    {% if patients %}
+    <table class="table">
+      <thead><tr><th>Patient</th><th>Age</th><th>Last Visit</th><th>Insurance</th><th>Allergies</th><th></th></tr></thead>
+      <tbody>
+      {% for p in patients %}
+      <tr>
+        <td>
+          <div class="flex items-center gap-2">
+            <div class="patient-avatar">{{ p.first_name.0 }}{{ p.last_name.0 }}</div>
+            <div>
+              <a href="{% url 'patient_detail' p.pk %}">{{ p.full_name }}</a>
+              <div class="text-sm text-muted">{{ p.email|default:p.phone }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ p.age }}y</td>
+        <td class="text-muted text-sm">{% with v=p.visits.first %}{% if v %}{{ v.scheduled_at|date:"M d, Y" }}{% else %}No visits{% endif %}{% endwith %}</td>
+        <td class="text-sm">{{ p.insurance_provider|default:"—" }}</td>
+        <td>{% if p.allergies %}<span class="badge badge-danger text-sm">{{ p.allergies|truncatechars:30 }}</span>{% else %}<span class="text-muted">None</span>{% endif %}</td>
+        <td><a href="{% url 'patient_detail' p.pk %}" class="btn btn-secondary btn-sm">View →</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:60px;text-align:center;color:var(--muted)">
+      <div style="font-size:40px;margin-bottom:12px">🦷</div>
+      <div style="font-size:16px;margin-bottom:6px">No patients found</div>
+      <div class="text-sm">Add your first patient from the admin panel</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

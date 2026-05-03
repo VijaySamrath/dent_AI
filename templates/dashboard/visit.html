@@ -1,0 +1,250 @@
+{% extends 'dashboard/base.html' %}
+{% block page_title %}Visit — {{ patient.full_name }}{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'patient_detail' patient.pk %}" class="btn btn-secondary btn-sm">← Patient</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start">
+
+  <!-- LEFT: Visit info + notes -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+
+    <!-- Patient header -->
+    <div class="card">
+      <div class="card-body" style="display:flex;align-items:center;gap:16px">
+        <div class="patient-avatar" style="width:52px;height:52px;font-size:18px">{{ patient.first_name.0 }}{{ patient.last_name.0 }}</div>
+        <div style="flex:1">
+          <div style="font-size:19px;font-weight:600;font-family:'DM Serif Display',serif">{{ patient.full_name }}</div>
+          <div class="text-muted text-sm">{{ patient.age }}y · {{ patient.get_gender_display }} · Blood: {{ patient.blood_type }}</div>
+          {% if patient.allergies %}
+          <div style="margin-top:6px"><span class="badge badge-danger">⚠ Allergies: {{ patient.allergies }}</span></div>
+          {% endif %}
+        </div>
+        <div style="text-align:right">
+          <div class="text-sm text-muted">Visit date</div>
+          <div style="font-weight:600">{{ visit.scheduled_at|date:"M d, Y" }}</div>
+          <div class="text-sm text-muted">{{ visit.scheduled_at|time:"H:i" }}</div>
+          <span class="badge {% if visit.status == 'completed' %}badge-success{% elif visit.status == 'in_progress' %}badge-info{% else %}badge-neutral{% endif %}" style="margin-top:6px">{{ visit.get_status_display }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medications & History quick view -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Patient Context</span></div>
+      <div class="card-body">
+        <div class="grid-2" style="gap:16px">
+          <div>
+            <div class="form-label">Current Medications</div>
+            <div style="font-size:13px;line-height:1.6;color:{% if patient.current_medications %}var(--text){% else %}var(--muted){% endif %}">{{ patient.current_medications|default:"None recorded" }}</div>
+          </div>
+          <div>
+            <div class="form-label">Medical History</div>
+            <div style="font-size:13px;line-height:1.6;color:{% if patient.medical_history %}var(--text){% else %}var(--muted){% endif %}">{{ patient.medical_history|default:"None recorded" }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clinical Notes -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Clinical Notes</span>
+        <button class="btn btn-secondary btn-sm" onclick="saveNotes()">Save</button>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Chief Complaint</label>
+          <textarea class="form-control" id="chief-complaint" rows="2" placeholder="Patient's primary concern...">{{ visit.chief_complaint }}</textarea>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Clinical Notes <span style="color:var(--muted);font-weight:400;text-transform:none">(findings, observations)</span></label>
+          <textarea class="form-control" id="clinical-notes" rows="6" placeholder="Type or dictate clinical findings...">{{ visit.clinical_notes }}</textarea>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-ai" onclick="runAIAnalysis()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+            Run AI Analysis
+          </button>
+          <button class="btn btn-secondary" onclick="generateEducation()">Generate Patient Edu.</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Treatment Plan -->
+    {% if treatment_plans %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">AI Treatment Plan</span><span class="badge badge-info">AI Generated</span></div>
+      <div class="card-body">
+        {% for plan in treatment_plans %}
+          {% if plan.ai_suggestions %}
+          <table class="table" style="margin-bottom:16px">
+            <thead><tr><th>Procedure</th><th>Priority</th><th>CDT Code</th><th>Est. Cost</th><th>Rationale</th></tr></thead>
+            <tbody>
+            {% for s in plan.ai_suggestions %}
+            <tr>
+              <td style="font-weight:500">{{ s.procedure }}</td>
+              <td>
+                <span class="badge {% if s.priority == 1 %}badge-danger{% elif s.priority == 2 %}badge-warn{% elif s.priority == 3 %}badge-info{% else %}badge-neutral{% endif %}">
+                  P{{ s.priority }}
+                </span>
+              </td>
+              <td class="text-sm" style="font-family:monospace">{{ s.cdt_code|default:"—" }}</td>
+              <td class="text-sm">${{ s.estimated_cost_usd|default:"—" }}</td>
+              <td class="text-sm text-muted">{{ s.rationale }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+
+          {% if plan.icd_codes %}
+          <div class="mt-4">
+            <div class="form-label">ICD-10 Codes</div>
+            {% for code in plan.icd_codes %}
+            <span class="badge badge-neutral" style="margin-right:6px;margin-bottom:4px;font-family:monospace">{{ code.code }} — {{ code.description }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Patient Education -->
+    {% if education %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">Patient Education Document</span><button class="btn btn-secondary btn-sm" onclick="generateEducation()">Regenerate</button></div>
+      <div class="card-body">
+        <div style="font-size:13.5px;line-height:1.8;white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:16px">{{ education.content }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- RIGHT: AI Copilot + Risk Flags -->
+  <div style="display:flex;flex-direction:column;gap:18px;position:sticky;top:70px">
+
+    <!-- Risk Flags -->
+    {% if risk_flags %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Risk Flags</span>
+        <span class="badge badge-danger">{{ risk_flags.count }}</span>
+      </div>
+      <div class="card-body">
+        {% for flag in risk_flags %}
+        <div class="risk-flag risk-{{ flag.severity }}">
+          <div>
+            <div style="font-weight:600;font-size:13px">{{ flag.category }} <span class="badge {% if flag.severity == 'critical' %}badge-danger{% elif flag.severity == 'high' %}badge-warn{% else %}badge-neutral{% endif %}" style="font-size:10px;margin-left:4px">{{ flag.severity|upper }}</span></div>
+            <div style="font-size:12.5px;margin-top:3px;line-height:1.5">{{ flag.description }}</div>
+            <div style="font-size:12px;color:var(--accent);margin-top:4px;font-weight:500">→ {{ flag.recommendation }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- AI Copilot Panel -->
+    <div class="ai-panel">
+      <div class="ai-panel-header">
+        <div class="ai-dot"></div>
+        <div class="ai-panel-title">AI Copilot</div>
+      </div>
+      <div class="ai-panel-body">
+        <div class="ai-response" id="ai-response">AI ready. Run analysis or ask a question below.</div>
+        <div class="ai-input-row" style="margin-top:12px">
+          <input class="ai-input" id="copilot-input" type="text" placeholder="Ask a clinical question...">
+          <button class="btn btn-ai" onclick="askCopilot()">Ask</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vitals -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Vitals</span></div>
+      <div class="card-body" style="display:flex;gap:12px">
+        <div style="flex:1;text-align:center;background:var(--bg);border-radius:8px;padding:12px">
+          <div class="text-sm text-muted">Blood Pressure</div>
+          <div style="font-size:20px;font-weight:600;letter-spacing:-0.5px">{{ visit.vitals_bp|default:"—" }}</div>
+        </div>
+        <div style="flex:1;text-align:center;background:var(--bg);border-radius:8px;padding:12px">
+          <div class="text-sm text-muted">Pain Level</div>
+          <div style="font-size:20px;font-weight:600;letter-spacing:-0.5px;color:{% if visit.pain_level and visit.pain_level >= 7 %}var(--danger){% elif visit.pain_level and visit.pain_level >= 4 %}var(--warn){% else %}var(--accent){% endif %}">{{ visit.pain_level|default:"—" }}/10</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const visitId = '{{ visit.pk }}';
+
+async function saveNotes() {
+  const data = {
+    chief_complaint: document.getElementById('chief-complaint').value,
+    notes: document.getElementById('clinical-notes').value
+  };
+  await apiPost(`/api/visits/${visitId}/notes/`, data);
+  showToast('Notes saved ✓');
+}
+
+async function runAIAnalysis() {
+  const btn = event.target;
+  const aiPanel = document.getElementById('ai-response');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Analyzing...';
+  aiPanel.textContent = 'AI is analyzing patient data...';
+
+  await saveNotes();
+  const result = await apiPost(`/api/visits/${visitId}/analyze/`, {});
+
+  if (result.error) {
+    aiPanel.textContent = 'Error: ' + (result.error || 'Unknown error');
+  } else {
+    aiPanel.textContent = result.clinical_summary || 'Analysis complete. Reload to see treatment plan.';
+    showToast('AI Analysis complete — reloading...');
+    setTimeout(() => location.reload(), 1500);
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg> Run AI Analysis';
+}
+
+async function askCopilot() {
+  const input = document.getElementById('copilot-input');
+  const output = document.getElementById('ai-response');
+  const q = input.value.trim();
+  if (!q) return;
+
+  output.textContent = 'Thinking...';
+  const result = await apiPost(`/api/visits/${visitId}/copilot/`, {
+    question: q,
+    notes: document.getElementById('clinical-notes').value
+  });
+  output.textContent = result.answer || 'No response';
+  input.value = '';
+}
+
+async function generateEducation() {
+  showToast('Generating patient education document...');
+  const result = await apiPost(`/api/visits/${visitId}/education/`, { language: 'en' });
+  if (result.content) {
+    showToast('Education document generated — reloading...');
+    setTimeout(() => location.reload(), 1200);
+  }
+}
+
+document.getElementById('copilot-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') askCopilot();
+});
+
+// Auto-save notes every 60s
+setInterval(saveNotes, 60000);
+</script>
+{% endblock %}

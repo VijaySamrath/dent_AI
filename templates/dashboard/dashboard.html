@@ -1,0 +1,154 @@
+{% extends 'dashboard/base.html' %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+<a href="#" class="btn btn-primary btn-sm">+ New Visit</a>
+{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Patients</div>
+    <div class="stat-value">{{ total_patients }}</div>
+    <div class="stat-sub">Under your care</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Today's Visits</div>
+    <div class="stat-value" style="color:var(--accent)">{{ today_visits }}</div>
+    <div class="stat-sub">Scheduled today</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pending</div>
+    <div class="stat-value" style="color:var(--accent2)">{{ pending_visits }}</div>
+    <div class="stat-sub">Awaiting action</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Clinic</div>
+    <div class="stat-value" style="font-size:18px;letter-spacing:-0.5px;margin-top:4px">{{ dentist.clinic_name|default:"My Clinic" }}</div>
+    <div class="stat-sub">{{ dentist.specialty }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Today's Schedule -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Today's Schedule</span>
+      <a href="{% url 'patient_list' %}" class="btn btn-secondary btn-sm">View all</a>
+    </div>
+    <div class="card-body" style="padding:0">
+      {% if upcoming_visits %}
+      <table class="table">
+        <thead><tr><th>Patient</th><th>Time</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for visit in upcoming_visits %}
+        <tr>
+          <td>
+            <div class="flex items-center gap-2">
+              <div class="patient-avatar" style="width:32px;height:32px;font-size:12px">{{ visit.patient.first_name.0 }}{{ visit.patient.last_name.0 }}</div>
+              <a href="{% url 'visit_detail' visit.pk %}">{{ visit.patient.full_name }}</a>
+            </div>
+          </td>
+          <td class="text-muted text-sm">{{ visit.scheduled_at|time:"H:i" }}</td>
+          <td><span class="badge badge-neutral">{{ visit.get_status_display }}</span></td>
+          <td><a href="{% url 'visit_detail' visit.pk %}" class="btn btn-ai btn-sm">Open</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:40px;text-align:center;color:var(--muted)">
+        <div style="font-size:32px;margin-bottom:8px">📅</div>
+        <div>No visits scheduled for today</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Visits</span>
+    </div>
+    <div class="card-body" style="padding:0">
+      {% if recent_visits %}
+      <table class="table">
+        <thead><tr><th>Patient</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for visit in recent_visits %}
+        <tr>
+          <td><a href="{% url 'visit_detail' visit.pk %}">{{ visit.patient.full_name }}</a></td>
+          <td class="text-muted text-sm">{{ visit.scheduled_at|date:"M d, Y" }}</td>
+          <td>
+            {% if visit.status == 'completed' %}
+              <span class="badge badge-success">Completed</span>
+            {% elif visit.status == 'in_progress' %}
+              <span class="badge badge-info">In Progress</span>
+            {% else %}
+              <span class="badge badge-neutral">{{ visit.get_status_display }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:40px;text-align:center;color:var(--muted)">No recent visits</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- AI Copilot Quick Panel -->
+<div class="card mt-4">
+  <div class="card-header">
+    <div class="flex items-center gap-2">
+      <div class="ai-dot"></div>
+      <span class="card-title">AI Copilot — Quick Consult</span>
+    </div>
+    <span class="badge badge-success">Online</span>
+  </div>
+  <div class="card-body">
+    <p class="text-muted text-sm mb-4">Ask a clinical question directly. Open a patient visit for full AI analysis.</p>
+    <div class="ai-response" id="quick-response">AI is ready. Ask any clinical question...</div>
+    <div class="ai-input-row">
+      <input class="ai-input" id="quick-input" type="text" placeholder="e.g. What are contraindications for amoxicillin in dental procedures?">
+      <button class="btn btn-ai" onclick="quickConsult()">Ask AI →</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function quickConsult() {
+  const input = document.getElementById('quick-input');
+  const output = document.getElementById('quick-response');
+  const q = input.value.trim();
+  if (!q) return;
+
+  output.textContent = 'Thinking...';
+  input.disabled = true;
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        system: 'You are DentAI Copilot, an expert dental clinical assistant. Answer concisely and clinically. Flag safety concerns prominently.',
+        messages: [{ role: 'user', content: q }]
+      })
+    });
+    // Note: In production this goes through Django backend to protect API key
+    output.textContent = 'Use the Visit page for full AI analysis with patient context. Quick consult requires API key via backend.';
+  } catch(e) {
+    output.textContent = 'Connect API key in .env to enable AI responses.';
+  }
+  input.disabled = false;
+}
+
+document.getElementById('quick-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') quickConsult();
+});
+</script>
+{% endblock %}

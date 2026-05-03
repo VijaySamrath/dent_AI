@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DentAI Copilot — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #f4f2ee; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .login-wrap { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; width: 100%; }
+  .login-left { background: #1a1714; display: flex; flex-direction: column; justify-content: center; padding: 60px; position: relative; overflow: hidden; }
+  .login-left::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 20% 80%, rgba(26,92,58,0.4) 0%, transparent 60%); }
+  .brand { position: relative; z-index: 1; }
+  .brand-logo { font-family: 'DM Serif Display', serif; color: #fff; font-size: 42px; letter-spacing: -1px; }
+  .brand-tagline { color: rgba(255,255,255,0.45); font-size: 15px; margin-top: 8px; line-height: 1.6; max-width: 340px; }
+  .brand-features { margin-top: 48px; position: relative; z-index: 1; }
+  .feature { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
+  .feature-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .feature-icon svg { width: 16px; height: 16px; color: rgba(255,255,255,0.7); }
+  .feature-text .title { color: #fff; font-size: 14px; font-weight: 500; }
+  .feature-text .desc { color: rgba(255,255,255,0.4); font-size: 13px; margin-top: 2px; }
+
+  .login-right { display: flex; align-items: center; justify-content: center; padding: 60px; }
+  .login-form-wrap { width: 100%; max-width: 360px; }
+  .login-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: #1a1714; margin-bottom: 6px; }
+  .login-sub { color: #6b6460; font-size: 14px; margin-bottom: 36px; }
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: #6b6460; margin-bottom: 6px; }
+  .form-control { width: 100%; border: 1px solid rgba(60,50,30,0.18); border-radius: 10px; padding: 11px 14px; font-size: 14px; font-family: 'DM Sans', sans-serif; background: #fff; outline: none; transition: border-color 0.15s; color: #1a1714; }
+  .form-control:focus { border-color: #1a5c3a; box-shadow: 0 0 0 3px rgba(26,92,58,0.08); }
+  .btn-login { width: 100%; background: #1a1714; color: #fff; border: none; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: background 0.15s; margin-top: 8px; }
+  .btn-login:hover { background: #1a5c3a; }
+  .error-msg { background: #fdecea; color: #c0392b; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 18px; }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-left">
+    <div class="brand">
+      <div class="brand-logo">DentAI</div>
+      <div class="brand-tagline">AI-powered clinical copilot for modern dental practices.</div>
+    </div>
+    <div class="brand-features">
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg></div>
+        <div class="feature-text"><div class="title">Real-time AI analysis</div><div class="desc">Get treatment suggestions as you type clinical notes</div></div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="feature-text"><div class="title">Drug interaction alerts</div><div class="desc">Automatic safety checks before any procedure</div></div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="feature-text"><div class="title">Auto CDT coding</div><div class="desc">AI suggests billing codes from your treatment plan</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="login-right">
+    <div class="login-form-wrap">
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to your DentAI dashboard</div>
+      {% if messages %}{% for msg in messages %}<div class="error-msg">{{ msg }}</div>{% endfor %}{% endif %}
+      <form method="POST">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-control" type="text" name="username" placeholder="Enter your username" required autofocus>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-control" type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <button class="btn-login" type="submit">Sign in →</button>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

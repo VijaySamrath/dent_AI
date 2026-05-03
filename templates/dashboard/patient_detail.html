@@ -1,0 +1,71 @@
+{% extends 'dashboard/base.html' %}
+{% block page_title %}{{ patient.full_name }}{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'patient_list' %}" class="btn btn-secondary btn-sm">← Patients</a>
+{% endblock %}
+{% block content %}
+<div class="grid-2" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Patient Info</span><a href="/admin/core/patient/{{ patient.pk }}/change/" class="btn btn-secondary btn-sm">Edit</a></div>
+    <div class="card-body">
+      <div class="flex items-center gap-4 mb-4">
+        <div class="patient-avatar" style="width:60px;height:60px;font-size:22px">{{ patient.first_name.0 }}{{ patient.last_name.0 }}</div>
+        <div>
+          <div style="font-size:22px;font-weight:600;font-family:'DM Serif Display',serif">{{ patient.full_name }}</div>
+          <div class="text-muted text-sm">{{ patient.age }} years old · {{ patient.get_gender_display }}</div>
+        </div>
+      </div>
+      <table style="width:100%;font-size:13.5px">
+        {% if patient.phone %}<tr><td style="color:var(--muted);padding:5px 0;width:130px">Phone</td><td>{{ patient.phone }}</td></tr>{% endif %}
+        {% if patient.email %}<tr><td style="color:var(--muted);padding:5px 0">Email</td><td>{{ patient.email }}</td></tr>{% endif %}
+        <tr><td style="color:var(--muted);padding:5px 0">Blood Type</td><td>{{ patient.blood_type }}</td></tr>
+        {% if patient.insurance_provider %}<tr><td style="color:var(--muted);padding:5px 0">Insurance</td><td>{{ patient.insurance_provider }} #{{ patient.insurance_id }}</td></tr>{% endif %}
+      </table>
+      {% if patient.allergies %}
+      <div class="mt-4"><div class="form-label">Allergies</div><span class="badge badge-danger">{{ patient.allergies }}</span></div>
+      {% endif %}
+      {% if patient.current_medications %}
+      <div class="mt-4"><div class="form-label">Medications</div><div style="font-size:13px;line-height:1.6">{{ patient.current_medications }}</div></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Medical History</span></div>
+    <div class="card-body">
+      <div class="form-label">Medical History</div>
+      <div style="font-size:13px;line-height:1.7;margin-bottom:16px">{{ patient.medical_history|default:"No medical history recorded." }}</div>
+      <div class="form-label">Dental History</div>
+      <div style="font-size:13px;line-height:1.7">{{ patient.dental_history|default:"No dental history recorded." }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title">Visit History</span><span class="badge badge-neutral">{{ visits.count }} visits</span></div>
+  <div style="padding:0">
+    {% if visits %}
+    <table class="table">
+      <thead><tr><th>Date</th><th>Chief Complaint</th><th>Status</th><th>AI Analysis</th><th></th></tr></thead>
+      <tbody>
+      {% for v in visits %}
+      <tr>
+        <td style="font-weight:500">{{ v.scheduled_at|date:"M d, Y" }}</td>
+        <td class="text-sm">{{ v.chief_complaint|default:"—"|truncatechars:60 }}</td>
+        <td>
+          {% if v.status == 'completed' %}<span class="badge badge-success">Completed</span>
+          {% elif v.status == 'in_progress' %}<span class="badge badge-info">In Progress</span>
+          {% else %}<span class="badge badge-neutral">{{ v.get_status_display }}</span>{% endif %}
+        </td>
+        <td>{% if v.treatment_plans.exists %}<span class="badge badge-success">✓ Done</span>{% else %}<span class="badge badge-neutral">Pending</span>{% endif %}</td>
+        <td><a href="{% url 'visit_detail' v.pk %}" class="btn btn-ai btn-sm">Open Visit</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:40px;text-align:center;color:var(--muted)">No visits recorded for this patient.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
